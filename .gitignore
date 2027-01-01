@@ -1,0 +1,5 @@
+results/
+*_bw*.log
+*_iops*.log
+*.png
+__pycache__/
