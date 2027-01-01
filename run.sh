@@ -16,6 +16,19 @@ if lsblk -nr -o MOUNTPOINT "$REAL" | grep -q .; then
   echo "refusing: $REAL (or a partition) is mounted" >&2; exit 1
 fi
 
+if [[ -z ${TMUX:-} && -z ${STY:-} ]]; then
+  cat >&2 <<EOF
+WARNING: not running inside tmux or screen.
+If your SSH session drops, fio is killed mid-run (sweeps take 12-20 hours).
+Suggested:
+  tmux new -s fio
+  sudo $0 $DEV $MODE
+  # detach: Ctrl-b d    reattach: tmux attach -t fio
+EOF
+  read -r -p "Continue anyway? [y/N] " go
+  [[ $go == [yY] ]] || { echo "aborted"; exit 1; }
+fi
+
 echo "Target:"; lsblk -o NAME,SIZE,MODEL,SERIAL,ROTA "$REAL"
 echo "ALL DATA ON $REAL WILL BE DESTROYED."
 read -r -p "Type the device path ($REAL) to continue: " ans

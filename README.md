@@ -43,6 +43,19 @@ sudo ./run.sh /dev/sdX sweep-read   # full read sweep (non-destructive)
 sudo ./run.sh /dev/sdX sweep-write  # full write sweep (destructive)
 ```
 
+### Run it inside tmux
+
+If your SSH session drops, fio is killed mid-run. The sweeps take 12-20 hours on 8TB, so always use tmux (or screen). `run.sh` warns and asks for confirmation if it detects it isn't inside one.
+
+```bash
+tmux new -s fio
+sudo ./run.sh /dev/disk/by-id/ata-XXXX sweep-read
+# detach with Ctrl-b d; reattach later with:
+tmux attach -t fio
+```
+
+While running, fio shows a live status line for the current job (percentage, throughput, IOPS, ETA). The ETA covers only the current job, not the whole suite. For sweeps you can also watch `tail -f results/*/sweep-read_bw.1.log`. `nohup` and `&` are not suitable: the script prompts for confirmation and the status line needs a terminal.
+
 You can also run fio directly: `DEV=/dev/sdX fio hdd8tb.fio`. Run a single job with `--section=seqread-0pct`.
 
 ## What the suite does
