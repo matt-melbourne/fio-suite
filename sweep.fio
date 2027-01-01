@@ -1,0 +1,19 @@
+# Full-surface sweeps with bandwidth logs (12-20h each on 8TB).
+# sweep-write is DESTRUCTIVE. Run a single section with: fio --section=sweep-read sweep.fio
+
+[global]
+filename=${DEV}
+direct=1
+ioengine=libaio
+bs=1M
+iodepth=8
+log_avg_msec=10000
+
+[sweep-read]
+rw=read
+write_bw_log=sweep-read
+
+[sweep-write]
+stonewall
+rw=write
+write_bw_log=sweep-write
