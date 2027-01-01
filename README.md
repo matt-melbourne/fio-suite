@@ -91,6 +91,57 @@ pip install matplotlib numpy
 
 The x axis is disk position in GiB, derived by integrating throughput over time (the sweep jobs don't log offsets). Samples below 30% of the local rolling median are shaded red and printed with their positions; adjust with `--dip 0.5`.
 
+## Finding bad blocks
+
+The core suite is **not** a bad-block scan: it touches under 5% of an 8TB drive. What does find them:
+
+| Method | Finds | Notes |
+|---|---|---|
+| SMART diff (printed by `run.sh`) | New reallocated / pending / uncorrectable sectors | Works for every mode; the most reliable signal |
+| `sweep-read` | Unreadable sectors across the whole surface | `sweep.fio` sets `continue_on_error=all`, so fio keeps going and counts every error instead of stopping at the first. See `total_err` and `first_error` in `results.json`, plus `dmesg.txt` |
+| `sweep-write` | Sectors the drive reallocates while being written | Writes never read back, so it shows up only as a SMART change |
+| SMART long self-test | First failing LBA, found by the drive itself | No host load; run it while the drive is otherwise idle |
+| `badblocks` | Every bad block, by number | Standard tool; see below |
+
+### SMART long self-test
+
+```bash
+sudo smartctl -t long /dev/sdX        # starts in the background on the drive
+sudo smartctl -c /dev/sdX | grep -A1 'Extended self-test'   # drive's own time estimate
+sudo smartctl -l selftest /dev/sdX    # result; "Completed without error" is a pass
+```
+
+Expect roughly 10-15 hours on an 8TB drive. It is non-destructive. Avoid heavy I/O while it runs, and don't let the drive spin down (`smartctl -s standby,off`, or disable power management, if it keeps aborting).
+
+### badblocks
+
+Run these in tmux on an **unmounted** drive. Always pass `-b 4096`: the default 1024-byte block size overflows on drives this large. The 32-bit block counter means 4096 covers up to 16TB; use `-b 8192` above that. `-c 65535` tests many blocks at once and is much faster than the default. `-o` writes the bad block list to a file.
+
+```bash
+# Read-only scan (safe; about one sweep-read)
+sudo badblocks -b 4096 -c 65535 -sv -o badblocks.txt /dev/sdX
+
+# Destructive, single pattern: write + read back (DESTRUCTIVE)
+sudo badblocks -b 4096 -c 65535 -wsv -t 0x00 -o badblocks.txt /dev/sdX
+
+# Destructive, full default 4-pattern test (0xaa, 0x55, 0xff, 0x00) (DESTRUCTIVE)
+sudo badblocks -b 4096 -c 65535 -wsv -o badblocks.txt /dev/sdX
+
+# Non-destructive read-write (keeps data, but slow; don't interrupt it)
+sudo badblocks -b 4096 -c 65535 -nsv -o badblocks.txt /dev/sdX
+```
+
+Estimated completion times for **8TB**, assuming about 150 MB/s average across the disk (about 15 hours per full pass). These are estimates from that arithmetic, not measurements; scale them for your drive's real sweep speed:
+
+| Mode | Full passes | Estimated time |
+|---|---|---|
+| Read-only (`-sv`) | 1 read | about 12-20 hours |
+| Destructive, 1 pattern (`-wsv -t 0x00`) | 1 write + 1 read | about 25-40 hours |
+| Non-destructive (`-nsv`) | 2 reads + 2 writes | about 2.5-3.5 days |
+| Destructive, 4 patterns (`-wsv`) | 4 writes + 4 reads | about 4-7 days |
+
+Times scale linearly with capacity, so a 4TB drive takes about half as long. Any block number in `badblocks.txt` means the drive has failing sectors. Compare against the SMART diff, and for a drive you depend on, treat it as a fail even if the drive reallocates them.
+
 ## Interpreting results
 
 See `EXPECTED.md` for ranges. In short:

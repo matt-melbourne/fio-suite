@@ -8,6 +8,9 @@ ioengine=libaio
 bs=1M
 iodepth=8
 log_avg_msec=10000
+# Keep going on I/O errors so every bad sector is counted (default stops at the first).
+# Error counts appear in the JSON (total_err / first_error); also check dmesg and SMART.
+continue_on_error=all
 
 [sweep-read]
 rw=read
