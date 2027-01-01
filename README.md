@@ -94,3 +94,7 @@ See `EXPECTED.md` for ranges. In short:
 - Keep the I/O scheduler at `none` or `mq-deadline` for consistent numbers.
 - Let the drive cool to a stable temperature before long runs; watch `smartctl -A` temperature during sweeps.
 - USB enclosures often cap queue depth and hide SMART data. Use a direct SATA connection if possible.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
