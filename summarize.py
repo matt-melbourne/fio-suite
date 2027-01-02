@@ -173,11 +173,19 @@ def summarize_smart(d):
                 flag(FAIL, f"SMART overall health: {m.group(1)}")
 
 
+# dmesg.txt is grepped by device name, so it also holds benign probe and
+# partition-rescan lines; only these indicate a real problem.
+ERR_RE = re.compile(r"I/O error|medium error|critical (target|medium)|blk_update_request|"
+                    r"Unrecovered read|UNC|ata\d+(\.\d+)?: (.*)(error|exception|failed|timeout|reset)|"
+                    r"FAILED Result|DID_(ERROR|BAD|TIME)|Sense Key|hard resetting link", re.I)
+
+
 def summarize_dmesg(d):
     p = os.path.join(d, "dmesg.txt")
     if os.path.exists(p):
-        lines = [l for l in open(p, errors="replace").read().splitlines() if l.strip()]
-        print(f"\ndmesg: {len(lines)} device line(s)")
+        lines = [l for l in open(p, errors="replace").read().splitlines()
+                 if ERR_RE.search(l)]
+        print(f"\ndmesg: {len(lines)} error line(s)")
         if lines:
             for l in lines[:5]:
                 print("  " + l)

@@ -78,7 +78,7 @@ Each run creates `results/<timestamp>-<dev>-<mode>/` containing:
 - `results.json`: fio JSON+ output (IOPS, bandwidth, latency percentiles)
 - `smart_before.txt`, `smart_after.txt`: full SMART; a diff is printed at the end
 - `hdparm.txt`, `env.txt`: drive identity, I/O scheduler, kernel and fio versions
-- `dmesg.txt`: kernel I/O errors mentioning the device
+- `dmesg.txt`: kernel lines mentioning the device (boot probe and partition rescans are normal; `summarize.py` only flags error patterns)
 - fio bandwidth logs (`*_bw.N.log`) for sweep and SMR modes
 
 ## Summarising a run
