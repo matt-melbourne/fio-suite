@@ -133,9 +133,13 @@ def smart_attrs(path):
     out = {}
     with open(path, errors="replace") as f:
         for line in f:
-            m = re.match(r"\s*(\d+)\s+(\S+)\s+0x[0-9a-fA-F]+\s+\d+\s+\d+\s+\d+\s+\S+\s+\S+\s+\S+\s+(\d+)", line)
+            # Old layout: ID NAME 0xFLAG VALUE WORST THRESH TYPE UPDATED WHEN_FAILED RAW
+            # New layout (smartctl 7.4+): ID NAME FLAGS VALUE WORST THRESH FAIL RAW
+            m = re.match(r"\s*(\d+)\s+(\S+)\s+(0x[0-9a-fA-F]+|[A-Z-]{6})\s+\d+\s+\d+\s+\d+\s+((?:\S+\s+)+?)(\d+)(?:\s|$)", line)
             if m:
-                out[int(m.group(1))] = (m.group(2), int(m.group(3)))
+                skip = 3 if m.group(3).startswith("0x") else 1
+                if len(m.group(4).split()) == skip:
+                    out[int(m.group(1))] = (m.group(2), int(m.group(5)))
     return out
 
 
