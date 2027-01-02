@@ -16,7 +16,23 @@ if lsblk -nr -o MOUNTPOINT "$REAL" | grep -q .; then
   echo "refusing: $REAL (or a partition) is mounted" >&2; exit 1
 fi
 
-if [[ -z ${TMUX:-} && -z ${STY:-} ]]; then
+# sudo's env_reset strips TMUX/STY, so also walk the parent process chain
+# looking for a tmux or screen server.
+in_multiplexer() {
+  [[ -n ${TMUX:-} || -n ${STY:-} ]] && return 0
+  local pid=$$ comm
+  while [[ $pid -gt 1 ]]; do
+    comm=$(<"/proc/$pid/comm") 2>/dev/null || return 1
+    case $comm in
+      tmux*|screen|SCREEN) return 0 ;;
+    esac
+    pid=$(awk '/^PPid:/ {print $2}' "/proc/$pid/status" 2>/dev/null)
+    [[ -n $pid ]] || return 1
+  done
+  return 1
+}
+
+if ! in_multiplexer; then
   cat >&2 <<EOF
 WARNING: not running inside tmux or screen.
 If your SSH session drops, fio is killed mid-run (sweeps take 12-20 hours).
