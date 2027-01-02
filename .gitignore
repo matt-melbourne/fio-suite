@@ -3,3 +3,6 @@ results/
 *_iops*.log
 *.png
 __pycache__/
+/results.json
+/smart_*.txt
+/hdparm.txt
