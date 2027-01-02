@@ -35,6 +35,7 @@ No physical drive is needed to smoke-test the flow: back a loop device with a sp
 - `hdd8tb.fio` jobs are serialised with `stonewall`. Offsets and sizes use percentages, so zones scale with capacity.
 - `sweep.fio` holds both sweeps as sections (`sweep-read`, `sweep-write`); `run.sh` selects one via `--section`. The sweeps don't log offsets, so `plot_sweep.py` derives disk position by integrating bandwidth over time. That is why it assumes a sequential front-to-back pass. `sweep.fio` sets `continue_on_error=all` so fio counts every bad sector (`total_err` / `first_error` in the JSON) instead of aborting at the first; `hdd8tb.fio` keeps fio's default and stops on the first error.
 - fio appends `_bw.N.log` to the `write_bw_log` name (e.g. `sweep-read_bw.1.log`, `smr_bw.1.log`); the plot script consumes that format (`time_ms, KiB/s, ...`).
+- `summarize.py` (stdlib only) reads a run directory: `results.json`, SMART before/after, `dmesg.txt` and bw logs. Its range table duplicates `EXPECTED.md` (25%/75% seqread ranges are interpolated), so keep the two in sync. Exit 1 on FAIL.
 - `EXPECTED.md` holds ballpark result ranges for 7200 and 5400 rpm drives. They are typical figures from memory, not measurements.
 
 ## Gotchas

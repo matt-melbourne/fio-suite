@@ -13,6 +13,7 @@ fio test suite for benchmarking and health-checking a large HDD (written for 8TB
 | `smr.fio` | One-hour sustained random write to detect SMR drives |
 | `sweep.fio` | Full-surface read and write sweeps with bandwidth logs (12-20h each on 8TB) |
 | `plot_sweep.py` | Plots bandwidth logs and flags throughput dips |
+| `summarize.py` | Summarises a results directory and flags problems against `EXPECTED.md` |
 | `EXPECTED.md` | Expected results for 7200 rpm and 5400 rpm drives, pass/fail signals |
 
 ## Requirements
@@ -79,6 +80,14 @@ Each run creates `results/<timestamp>-<dev>-<mode>/` containing:
 - `hdparm.txt`, `env.txt`: drive identity, I/O scheduler, kernel and fio versions
 - `dmesg.txt`: kernel I/O errors mentioning the device
 - fio bandwidth logs (`*_bw.N.log`) for sweep and SMR modes
+
+## Summarising a run
+
+```bash
+./summarize.py results/<run> [--rpm 5400]
+```
+
+Prints a per-job table (MiB/s, IOPS, p99.9/p99.99 latency, errors) against the `EXPECTED.md` ranges, the SMART watch-list diff (reallocated, pending, uncorrectable, CRC), `dmesg.txt` contents, and dip/SMR checks on any bw logs. Ends with a PASS/SUSPECT/FAIL verdict; exit status is 1 on FAIL. Standard library only.
 
 ## Plotting sweeps
 
